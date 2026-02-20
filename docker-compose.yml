@@ -1,0 +1,74 @@
+services:
+
+  python-service-1:
+    build: ./backend-python
+    expose:
+      - "8000"
+    networks:
+      - internal-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  python-service-2:
+    build: ./backend-python
+    expose:
+      - "8000"
+    networks:
+      - internal-network
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+  
+  middleware-dotnet:
+    build: ./middleware-dotnet
+    ports:
+      - "8080:8080"
+    networks:
+      - internal-network
+      - frontend-network
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - Supabase__Url=${SUPABASE_URL}
+      - Supabase__Key=${SUPABASE_KEY}
+    depends_on:
+      python-service-1:
+        condition: service_healthy
+      python-service-2:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/execute/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  frontend-nextjs:
+    build: ./frontend-nextjs
+    ports:
+      - "3000:3000"
+    networks:
+      - frontend-network
+    environment:
+      # URL usada pelo browser do usuário → aponta para o host
+      - NEXT_PUBLIC_MIDDLEWARE_URL=http://localhost:8080
+    depends_on:
+      middleware-dotnet:
+        condition: service_healthy
+    restart: on-failure
+
+networks:
+  internal-network:
+    driver: bridge
+  frontend-network:
+    driver: bridge

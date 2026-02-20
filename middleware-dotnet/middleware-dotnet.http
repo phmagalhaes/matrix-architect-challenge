@@ -1,0 +1,6 @@
+@middleware_dotnet_HostAddress = http://localhost:5269
+
+GET {{middleware_dotnet_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
